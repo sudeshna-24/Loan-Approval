@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>LoanIQ — Loan Approval Predictor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* ── Variables ─────────────────────────────────────────────────────── */
+    :root {
+      --bg:         #050810;
+      --surface:    #0c1220;
+      --card:       #111827;
+      --border:     #1e2d45;
+      --accent:     #d4a853;
+      --accent2:    #e8c87a;
+      --gold-glow:  rgba(212,168,83,0.15);
+      --text:       #e8edf5;
+      --muted:      #6b7fa3;
+      --green:      #22c87a;
+      --red:        #f05454;
+      --amber:      #f59e0b;
+      --radius:     14px;
+      --shadow:     0 24px 64px rgba(0,0,0,0.6);
+    }
+
+    /* ── Reset ─────────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Background Mesh ───────────────────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 10% 10%, rgba(212,168,83,0.07) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 90% 80%, rgba(34,200,122,0.05) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 50% 50%, rgba(12,18,32,0.9) 0%, transparent 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Grid Overlay ─────────────────────────────────────────────────── */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(212,168,83,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(212,168,83,0.03) 1px, transparent 1px);
+      background-size: 50px 50px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Header ────────────────────────────────────────────────────────── */
+    header {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.5rem 3rem;
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      background: rgba(5,8,16,0.8);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+    }
+    .logo-icon {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: grid; place-items: center;
+      font-size: 1.1rem;
+    }
+    .logo-text {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+    .logo-text span { color: var(--accent); }
+
+    .header-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--accent);
+      border: 1px solid rgba(212,168,83,0.3);
+      padding: 0.3rem 0.8rem;
+      border-radius: 50px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* ── Hero ──────────────────────────────────────────────────────────── */
+    .hero {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      padding: 5rem 2rem 3rem;
+    }
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      font-family: 'DM Mono', monospace;
+      color: var(--accent);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 1.5rem;
+      padding: 0.4rem 1rem;
+      border: 1px solid rgba(212,168,83,0.25);
+      border-radius: 50px;
+      background: rgba(212,168,83,0.06);
+    }
+    .hero-tag::before { content: '◆'; font-size: 0.5rem; }
+
+    .hero h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.4rem, 6vw, 4.2rem);
+      font-weight: 900;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      margin-bottom: 1.2rem;
+      background: linear-gradient(135deg, #e8edf5 30%, var(--accent2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero p {
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 520px;
+      margin: 0 auto 1rem;
+      line-height: 1.7;
+      font-weight: 300;
+    }
+
+    /* ── Main Layout ───────────────────────────────────────────────────── */
+    .container {
+      position: relative;
+      z-index: 10;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 1.5rem 5rem;
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    /* ── Form Card ─────────────────────────────────────────────────────── */
+    .form-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .section-title::before {
+      content: '';
+      display: block;
+      width: 3px; height: 18px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.2rem;
+    }
+    .form-grid .full { grid-column: 1 / -1; }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    label {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    input, select {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.75rem 1rem;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+      appearance: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--gold-glow);
+      background: #0f1a2e;
+    }
+    input::placeholder { color: #3a4a66; }
+    select option { background: var(--card); }
+
+    /* Custom select arrow */
+    .select-wrap { position: relative; }
+    .select-wrap::after {
+      content: '▾';
+      position: absolute; right: 1rem; top: 50%;
+      transform: translateY(-50%);
+      color: var(--accent); pointer-events: none;
+      font-size: 0.85rem;
+    }
+
+    /* Divider */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 1.8rem 0;
+    }
+
+    /* ── Submit Button ──────────────────────────────────────────────────── */
+    .btn-predict {
+      width: 100%;
+      padding: 1rem;
+      background: linear-gradient(135deg, var(--accent) 0%, #c8973d 100%);
+      color: #050810;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      letter-spacing: 0.04em;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn-predict:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(212,168,83,0.35);
+    }
+    .btn-predict:active { transform: translateY(0); }
+    .btn-predict.loading { pointer-events: none; opacity: 0.85; }
+
+    /* Shimmer on button */
+    .btn-predict::after {
+      content: '';
+      position: absolute;
+      top: -50%; left: -60%;
+      width: 40%; height: 200%;
+      background: rgba(255,255,255,0.2);
+      transform: skewX(-20deg);
+      transition: left 0.4s;
+    }
+    .btn-predict:hover::after { left: 120%; }
+
+    /* ── Result Panel ───────────────────────────────────────────────────── */
+    .result-panel {
+      position: sticky;
+      top: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.4rem;
+    }
+
+    /* Verdict Card */
+    .verdict-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+      box-shadow: var(--shadow);
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 1rem;
+      transition: border-color 0.4s;
+    }
+    .verdict-card.approved { border-color: rgba(34,200,122,0.4); }
+    .verdict-card.rejected { border-color: rgba(240,84,84,0.4); }
+
+    .verdict-idle {
+      display: flex; flex-direction: column; align-items: center; gap: 0.8rem;
+    }
+    .verdict-idle .idle-icon {
+      width: 60px; height: 60px;
+      border: 2px dashed var(--border);
+      border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 1.6rem;
+      animation: pulse 3s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.5; transform: scale(1); }
+      50%       { opacity: 1;   transform: scale(1.05); }
+    }
+    .verdict-idle p { color: var(--muted); font-size: 0.9rem; }
+
+    .verdict-result { display: none; flex-direction: column; align-items: center; gap: 1rem; width: 100%; }
+
+    .verdict-badge {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.5rem 1.4rem;
+      border-radius: 50px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .verdict-badge.approved { background: rgba(34,200,122,0.15); color: var(--green); border: 1px solid rgba(34,200,122,0.35); }
+    .verdict-badge.rejected { background: rgba(240,84,84,0.15);  color: var(--red);   border: 1px solid rgba(240,84,84,0.35); }
+
+    .verdict-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+    }
+    .verdict-title.approved { color: var(--green); }
+    .verdict-title.rejected { color: var(--red); }
+
+    .confidence-wrap { width: 100%; }
+    .confidence-label {
+      display: flex; justify-content: space-between;
+      font-size: 0.8rem; color: var(--muted); margin-bottom: 0.5rem;
+    }
+    .confidence-bar-bg {
+      height: 8px; background: var(--surface);
+      border-radius: 50px; overflow: hidden;
+    }
+    .confidence-bar-fill {
+      height: 100%; border-radius: 50px;
+      transition: width 1s cubic-bezier(0.4,0,0.2,1);
+      width: 0%;
+    }
+    .confidence-bar-fill.approved { background: linear-gradient(90deg, #22c87a, #5ef5a8); }
+    .confidence-bar-fill.rejected  { background: linear-gradient(90deg, #f05454, #ff8585); }
+
+    /* Stats Grid */
+    .stats-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    .stat-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      text-align: center;
+      transition: border-color 0.3s;
+    }
+    .stat-item:hover { border-color: rgba(212,168,83,0.3); }
+    .stat-value {
+      font-family: 'DM Mono', monospace;
+      font-size: 1.6rem;
+      font-weight: 500;
+      color: var(--accent2);
+      line-height: 1;
+      margin-bottom: 0.3rem;
+    }
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    /* Risk Badge */
+    .risk-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.4rem 1.6rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow);
+    }
+    .risk-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; }
+    .risk-value {
+      font-weight: 700; font-size: 0.95rem;
+      padding: 0.35rem 1rem;
+      border-radius: 50px;
+    }
+    .risk-low    { background: rgba(34,200,122,0.15);  color: #22c87a; }
+    .risk-medium { background: rgba(245,158,11,0.15);  color: var(--amber); }
+    .risk-high   { background: rgba(240,84,84,0.15);   color: var(--red); }
+
+    /* ── Error Toast ────────────────────────────────────────────────────── */
+    #toast {
+      position: fixed; bottom: 2rem; right: 2rem;
+      background: #1a1020;
+      border: 1px solid rgba(240,84,84,0.4);
+      color: var(--red);
+      padding: 1rem 1.4rem;
+      border-radius: var(--radius);
+      font-size: 0.9rem;
+      z-index: 999;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s ease;
+      max-width: 340px;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+
+    /* ── Loading Spinner ────────────────────────────────────────────────── */
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2px solid rgba(5,8,16,0.3);
+      border-top-color: #050810;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+      margin: 0 auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Responsive ─────────────────────────────────────────────────────── */
+    @media (max-width: 850px) {
+      header { padding: 1.2rem 1.5rem; }
+      .container { grid-template-columns: 1fr; }
+      .result-panel { position: static; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid .full { grid-column: 1; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ── Header ──────────────────────────────────────────────────────────── -->
+  <header>
+    <a class="logo" href="#">
+      <div class="logo-icon">🏦</div>
+      <span class="logo-text">Loan<span>IQ</span></span>
+    </a>
+    <span class="header-badge">XGBoost ML · v1.0</span>
+  </header>
+
+  <!-- ── Hero ────────────────────────────────────────────────────────────── -->
+  <section class="hero">
+    <div class="hero-tag">AI-Powered Credit Intelligence</div>
+    <h1>Instant Loan Approval<br/>Prediction</h1>
+    <p>Enter applicant details below. Our XGBoost model, trained on 4,269 real applications, delivers a prediction in milliseconds.</p>
+  </section>
+
+  <!-- ── Main ────────────────────────────────────────────────────────────── -->
+  <main class="container">
+
+    <!-- Form -->
+    <div class="form-card">
+      <div class="section-title">Applicant Details</div>
+
+      <form id="loanForm" novalidate>
+        <div class="form-grid">
+
+          <!-- Personal -->
+          <div class="field">
+            <label>No. of Dependents</label>
+            <input type="number" id="no_of_dependents" min="0" max="20" placeholder="e.g. 2" required/>
+          </div>
+          <div class="field">
+            <label>Annual Income (₹)</label>
+            <input type="number" id="income_annum" min="0" placeholder="e.g. 9600000" required/>
+          </div>
+
+          <div class="field">
+            <label>Education</label>
+            <div class="select-wrap">
+              <select id="education" required>
+                <option value="">Select...</option>
+                <option value="Graduate">Graduate</option>
+                <option value="Not Graduate">Not Graduate</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Self Employed</label>
+            <div class="select-wrap">
+              <select id="self_employed" required>
+                <option value="">Select...</option>
+                <option value="No">No</option>
+                <option value="Yes">Yes</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="section-title">Loan Details</div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label>Loan Amount (₹)</label>
+            <input type="number" id="loan_amount" min="0" placeholder="e.g. 29900000" required/>
+          </div>
+          <div class="field">
+            <label>Loan Term (months)</label>
+            <input type="number" id="loan_term" min="1" max="360" placeholder="e.g. 12" required/>
+          </div>
+          <div class="field full">
+            <label>CIBIL Score (300–900)</label>
+            <input type="number" id="cibil_score" min="300" max="900" placeholder="e.g. 750" required/>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="section-title">Asset Valuation</div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label>Residential Assets (₹)</label>
+            <input type="number" id="residential_assets_value" min="0" placeholder="e.g. 2400000" required/>
+          </div>
+          <div class="field">
+            <label>Commercial Assets (₹)</label>
+            <input type="number" id="commercial_assets_value" min="0" placeholder="e.g. 17600000" required/>
+          </div>
+          <div class="field">
+            <label>Luxury Assets (₹)</label>
+            <input type="number" id="luxury_assets_value" min="0" placeholder="e.g. 22700000" required/>
+          </div>
+          <div class="field">
+            <label>Bank Asset Value (₹)</label>
+            <input type="number" id="bank_asset_value" min="0" placeholder="e.g. 8000000" required/>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <button type="submit" class="btn-predict" id="predictBtn">
+          <span id="btnText">⚡ Predict Loan Approval</span>
+          <div class="spinner" id="spinner"></div>
+        </button>
+      </form>
+    </div>
+
+    <!-- Result Panel -->
+    <div class="result-panel">
+
+      <!-- Verdict -->
+      <div class="verdict-card" id="verdictCard">
+        <div class="verdict-idle" id="verdictIdle">
+          <div class="idle-icon">🔮</div>
+          <p>Fill in the form and click<br/><strong>Predict</strong> to see the result</p>
+        </div>
+        <div class="verdict-result" id="verdictResult">
+          <div class="verdict-badge" id="verdictBadge"></div>
+          <div class="verdict-title" id="verdictTitle"></div>
+          <div class="confidence-wrap">
+            <div class="confidence-label">
+              <span>Confidence</span>
+              <span id="confidenceText">—</span>
+            </div>
+            <div class="confidence-bar-bg">
+              <div class="confidence-bar-fill" id="confidenceBar"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-card" id="statsCard" style="display:none;">
+        <div class="section-title">Probability Breakdown</div>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-value" id="statApproved">—</div>
+            <div class="stat-label">Approved %</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="statRejected">—</div>
+            <div class="stat-label">Rejected %</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Risk -->
+      <div class="risk-card" id="riskCard" style="display:none;">
+        <span class="risk-label">📊 Risk Assessment</span>
+        <span class="risk-value" id="riskValue">—</span>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <!-- ── Script ──────────────────────────────────────────────────────────── -->
+  <script>
+    const API_URL = 'http://localhost:5000/predict';
+
+    const form        = document.getElementById('loanForm');
+    const predictBtn  = document.getElementById('predictBtn');
+    const btnText     = document.getElementById('btnText');
+    const spinner     = document.getElementById('spinner');
+    const toast       = document.getElementById('toast');
+
+    const verdictCard = document.getElementById('verdictCard');
+    const verdictIdle = document.getElementById('verdictIdle');
+    const verdictResult = document.getElementById('verdictResult');
+    const verdictBadge  = document.getElementById('verdictBadge');
+    const verdictTitle  = document.getElementById('verdictTitle');
+    const confidenceText = document.getElementById('confidenceText');
+    const confidenceBar  = document.getElementById('confidenceBar');
+
+    const statsCard    = document.getElementById('statsCard');
+    const statApproved = document.getElementById('statApproved');
+    const statRejected = document.getElementById('statRejected');
+    const riskCard     = document.getElementById('riskCard');
+    const riskValue    = document.getElementById('riskValue');
+
+    /* ── Toast ───────────────────────────────────────────────────────────── */
+    function showToast(msg) {
+      toast.textContent = '⚠️  ' + msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 4000);
+    }
+
+    /* ── Loading State ───────────────────────────────────────────────────── */
+    function setLoading(on) {
+      predictBtn.classList.toggle('loading', on);
+      btnText.style.display  = on ? 'none' : 'inline';
+      spinner.style.display  = on ? 'block' : 'none';
+    }
+
+    /* ── Render Result ───────────────────────────────────────────────────── */
+    function renderResult(data) {
+      const approved = data.loan_status === 'Approved';
+      const cls      = approved ? 'approved' : 'rejected';
+      const icon     = approved ? '✅' : '❌';
+
+      // Verdict card
+      verdictCard.className = `verdict-card ${cls}`;
+      verdictIdle.style.display  = 'none';
+      verdictResult.style.display = 'flex';
+
+      verdictBadge.className   = `verdict-badge ${cls}`;
+      verdictBadge.textContent = `${icon} ${data.loan_status}`;
+      verdictTitle.className   = `verdict-title ${cls}`;
+      verdictTitle.textContent = approved ? 'Approved' : 'Rejected';
+
+      const conf = data.confidence_percent;
+      confidenceText.textContent = conf + '%';
+      confidenceBar.className    = `confidence-bar-fill ${cls}`;
+      setTimeout(() => { confidenceBar.style.width = conf + '%'; }, 50);
+
+      // Stats
+      statsCard.style.display = 'block';
+      statApproved.textContent = (data.approved_probability * 100).toFixed(1) + '%';
+      statRejected.textContent = (data.rejected_probability * 100).toFixed(1) + '%';
+
+      // Risk
+      riskCard.style.display = 'flex';
+      const risk = data.risk_tier;
+      riskValue.textContent = risk;
+      riskValue.className = 'risk-value ' +
+        (risk === 'Low Risk' ? 'risk-low' : risk === 'Medium Risk' ? 'risk-medium' : 'risk-high');
+    }
+
+    /* ── Submit ──────────────────────────────────────────────────────────── */
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const fields = [
+        'no_of_dependents','education','self_employed','income_annum',
+        'loan_amount','loan_term','cibil_score','residential_assets_value',
+        'commercial_assets_value','luxury_assets_value','bank_asset_value'
+      ];
+
+      // Validate
+      for (const f of fields) {
+        const el = document.getElementById(f);
+        if (!el.value.trim()) {
+          showToast(`Please fill in: ${el.previousElementSibling?.textContent || f}`);
+          el.focus();
+          return;
+        }
+      }
+
+      const payload = {};
+      fields.forEach(f => {
+        const el  = document.getElementById(f);
+        const val = el.value.trim();
+        payload[f] = isNaN(val) || val === '' ? val : Number(val);
+      });
+
+      setLoading(true);
+
+      try {
+        const res  = await fetch(API_URL, {
+          method : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body   : JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || `HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+        renderResult(data);
+
+      } catch (err) {
+        if (err.message.includes('fetch') || err.message.includes('Failed')) {
+          showToast('Cannot reach API. Make sure app.py is running on port 5000.');
+        } else {
+          showToast('Error: ' + err.message);
+        }
+      } finally {
+        setLoading(false);
+      }
+    });
+  </script>
+</body>
+</html>
