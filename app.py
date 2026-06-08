@@ -5,12 +5,12 @@ Run:  python app.py
 API:  http://localhost:5000
 
 Endpoints:
-  GET  /          → health check
+  GET  /          → serves index.html
   POST /predict   → predict loan approval
   GET  /features  → list expected input fields
 """
 
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 import joblib
 import pandas as pd
@@ -74,17 +74,8 @@ def build_features(data: dict) -> pd.DataFrame:
 
 # ── Routes ────────────────────────────────────────────────────────────────────
 @app.route("/", methods=["GET"])
-def health():
-    return jsonify({
-        "status"    : "running",
-        "api"       : "Loan Approval Prediction",
-        "model_ready": model is not None,
-        "endpoints" : {
-            "GET  /"        : "Health check",
-            "POST /predict" : "Predict loan approval",
-            "GET  /features": "List expected input fields"
-        }
-    })
+def home():
+    return send_from_directory(BASE_DIR, "index.html")
 
 
 @app.route("/features", methods=["GET"])
@@ -106,12 +97,16 @@ def get_features():
 @app.route("/predict", methods=["POST"])
 def predict():
     if model is None:
-        return jsonify({"error": "Model not loaded. Run the Jupyter notebook first."}), 503
+        return jsonify({
+            "error": "Model not loaded. Run the Jupyter notebook first."
+        }), 503
 
     # ── Parse Input ──────────────────────────────────────────────────────────
     data = request.get_json(force=True, silent=True)
     if not data:
-        return jsonify({"error": "Invalid JSON body."}), 400
+        return jsonify({
+            "error": "Invalid JSON body."
+        }), 400
 
     required_fields = [
         "no_of_dependents", "education", "self_employed",
@@ -121,7 +116,9 @@ def predict():
     ]
     missing = [f for f in required_fields if f not in data]
     if missing:
-        return jsonify({"error": f"Missing required fields: {missing}"}), 400
+        return jsonify({
+            "error": f"Missing required fields: {missing}"
+        }), 400
 
     # ── Validate Ranges ──────────────────────────────────────────────────────
     validations = {
@@ -132,7 +129,9 @@ def predict():
     for field, (lo, hi) in validations.items():
         val = data.get(field)
         if val is not None and not (lo <= float(val) <= hi):
-            return jsonify({"error": f"{field} must be between {lo} and {hi}."}), 400
+            return jsonify({
+                "error": f"{field} must be between {lo} and {hi}."
+            }), 400
 
     # ── Predict ──────────────────────────────────────────────────────────────
     try:
@@ -163,7 +162,9 @@ def predict():
         })
 
     except Exception as e:
-        return jsonify({"error": f"Prediction failed: {str(e)}"}), 500
+        return jsonify({
+            "error": f"Prediction failed: {str(e)}"
+        }), 500
 
 
 # ── Entry Point ───────────────────────────────────────────────────────────────
