@@ -2,7 +2,8 @@
 
 A machine learning web application that predicts loan approval status using an XGBoost model, served via a Flask REST API with a browser-based frontend.
 
-![LoanIQ Screenshot](screenshot.png)
+![LoanIQ Screenshot](<img width="1917" height="972" alt="screenshot" src="https://github.com/user-attachments/assets/9106b184-395c-4bf0-9e6d-307cb849109d" />
+)
 
 ---
 
